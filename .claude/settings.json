@@ -2,11 +2,11 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|Monitor|mcp__.*__(start_process|interact_with_process)",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/ask_before_real_run.py\"",
+            "command": "script=\"$CLAUDE_PROJECT_DIR/tools/ask_before_real_run.py\"; { [ -f \"$script\" ] && command -v python3 >/dev/null 2>&1 && python3 \"$script\"; } || printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"The check for real playbook runs could not start, so this command needs a yes.\"}}'",
             "timeout": 10
           }
         ]
