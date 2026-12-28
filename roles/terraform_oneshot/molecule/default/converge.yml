@@ -1,0 +1,32 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - vars.yml
+  vars:
+    terraform_oneshot_stacks:
+      - name: fixture
+        files: [things.tf, outputs.tf]
+        variables:
+          folder: "{{ terraform_oneshot_test_made }}"
+          secret: "{{ terraform_oneshot_test_secret }}"
+          things:
+            a: { label: alpha }
+            b: { label: beta, weight: 3 }
+  pre_tasks:
+    - name: Make the scratch folders
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop: ["{{ terraform_oneshot_test_made }}", "{{ terraform_oneshot_temp_path }}"]
+  roles:
+    - role: terraform_oneshot
+  post_tasks:
+    - name: Save what the role reported, for verify.yml
+      ansible.builtin.copy:
+        content: "{{ terraform_oneshot_results | ansible.builtin.to_json }}"
+        dest: "{{ terraform_oneshot_test_result_file }}"
+        mode: "0600"
+      no_log: true

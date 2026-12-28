@@ -1,0 +1,4 @@
+---
+# Given to every stack that declares a variable of the same name.
+terraform_oneshot_variables:
+  account_id: "{{ cloudflare_account_id }}"

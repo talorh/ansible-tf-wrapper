@@ -1,0 +1,46 @@
+# The tools that check and test this project. Nothing here is installed on the machine that runs the playbooks:
+# it needs only ansible-core, the cloud.terraform collection and Terraform.
+[project]
+name = "ansible-tf-wrapper"
+version = "0.1.0"
+description = "Manage Cloudflare with Terraform, run once from Ansible with no state kept."
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "ansible-core==2.22.1",
+  "ansible-lint==26.11.1",
+  "molecule==26.12.0",
+  "mypy==2.5.0",
+  "pytest==9.2.0",
+  "pyyaml==6.0.5",
+  "ruff==0.17.8",
+  "types-pyyaml==6.0.12.20260518",
+  "yamllint==1.38.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "C4", "PLW1510", "RUF", "SIM", "PTH"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert, and start the programs under test.
+"tests/*" = ["S101", "S603", "S607"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["tools", "tests", "roles/terraform_oneshot/filter_plugins"]
+mypy_path = ["tests", "tools", "roles/terraform_oneshot/filter_plugins"]
+
+[tool.pytest.ini_options]
+addopts = "-q --strict-markers"
+testpaths = ["tests"]
+pythonpath = ["tests", "tools", "roles/terraform_oneshot/filter_plugins"]

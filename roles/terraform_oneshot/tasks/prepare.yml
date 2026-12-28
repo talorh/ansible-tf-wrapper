@@ -1,0 +1,45 @@
+---
+- name: Find the files of the stack
+  ansible.builtin.find:
+    paths: "{{ __terraform_oneshot_source }}"
+    recurse: true
+    hidden: true
+    file_type: file
+  register: __terraform_oneshot_found
+
+# Only the chosen files are copied. A state file left in the stack's folder would make Terraform plan to change or
+# delete what that state lists, so it must never come along.
+- name: Copy the files into the working folder
+  ansible.builtin.copy:
+    src: "{{ __terraform_oneshot_source }}/{{ item }}"
+    dest: "{{ __terraform_oneshot_dir }}/{{ item | ansible.builtin.dirname }}/"
+    mode: "0600"
+  loop: "{{ __terraform_oneshot_files }}"
+  check_mode: false
+  changed_when: false
+
+- name: Check that the stack doesn't keep state anywhere
+  ansible.builtin.assert:
+    that: not (__terraform_oneshot_tf_texts | terraform_oneshot_keeps_state)
+    fail_msg: >-
+      Stack {{ __terraform_oneshot_name }} has a backend or cloud block, so Terraform would keep its state where this
+      role can't delete it. Take the block out, or run the stack with Terraform itself.
+    quiet: true
+
+- name: Check that the stack declares every variable it was given
+  ansible.builtin.assert:
+    that: __terraform_oneshot_unknown | length == 0
+    fail_msg: >-
+      Stack {{ __terraform_oneshot_name }} has no variable named {{ __terraform_oneshot_unknown | join(', ') }}.
+      It declares: {{ __terraform_oneshot_declared | join(', ') }}.
+    quiet: true
+
+# A file, because a value on Terraform's command line can be read by other users. Terraform loads this name itself.
+- name: Write the variables
+  ansible.builtin.copy:
+    content: "{{ __terraform_oneshot_values | ansible.builtin.to_json }}"
+    dest: "{{ __terraform_oneshot_dir }}/terraform.tfvars.json"
+    mode: "0600"
+  check_mode: false
+  changed_when: false
+  no_log: true

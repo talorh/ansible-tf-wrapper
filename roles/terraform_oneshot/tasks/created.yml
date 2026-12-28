@@ -1,0 +1,18 @@
+---
+# The state is the only record of what a run made, so it is read before the working folder goes. This asks Terraform
+# for its documented JSON, since the state file's own format is private to Terraform.
+- name: Look for state in the working folder
+  ansible.builtin.stat:
+    path: "{{ __terraform_oneshot_dir }}/terraform.tfstate"
+  register: __terraform_oneshot_state
+
+- name: Read the state
+  ansible.builtin.command:
+    argv: [terraform, show, -json]
+    chdir: "{{ __terraform_oneshot_dir }}"
+  environment: "{{ __terraform_oneshot_environment }}"
+  register: __terraform_oneshot_show
+  when: __terraform_oneshot_state.stat.exists
+  check_mode: false
+  changed_when: false
+  no_log: true

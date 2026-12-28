@@ -1,0 +1,11 @@
+---
+# Every host in this group is an account or a zone, so Ansible runs everything on this machine.
+ansible_connection: local
+ansible_python_interpreter: "{{ ansible_playbook_python }}"
+
+# The ID of your account: 32 characters, from the account's overview page in the dashboard.
+cloudflare_account_id: "00000000000000000000000000000000"
+
+# Terraform reads the API token from here. The run stops early if it isn't set. docs/tokens.md says how to make one.
+terraform_oneshot_required_env:
+  - CLOUDFLARE_API_TOKEN

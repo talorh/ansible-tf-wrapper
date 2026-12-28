@@ -1,0 +1,3 @@
+---
+# What to create in the account. docs/stacks.md lists every stack, and examples/ has an entry to copy for each one.
+terraform_oneshot_stacks: []

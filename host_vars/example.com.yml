@@ -1,0 +1,18 @@
+---
+# The zone's ID: 32 characters, from the zone's overview page in the dashboard.
+cloudflare_zone_id: "11111111111111111111111111111111"
+
+# What to create in this zone. docs/stacks.md lists every stack, and examples/ has an entry to copy for each one.
+terraform_oneshot_stacks:
+  - name: dns
+    # Only the records. Without this line the stack also turns on DNSSEC and sets account-wide DNS defaults.
+    # records.tf also adds a CAA record that lets Let's Encrypt issue certificates for the domain.
+    files: [records.tf]
+    variables:
+      records:
+        www:
+          name: www.example.com
+          type: A
+          content: 192.0.2.10
+          proxied: true
+          comment: Public website

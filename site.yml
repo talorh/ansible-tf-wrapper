@@ -1,0 +1,21 @@
+---
+# Create what each account and zone lists in terraform_oneshot_stacks, once. Terraform does the work, and no state is kept.
+#   ansible-playbook site.yml --check                  show Terraform's plan and change nothing
+#   ansible-playbook site.yml                          create it
+#   ansible-playbook site.yml --limit example.com      one zone
+#
+# A second run creates everything again. To update, delete or watch for drift, use Terraform with state:
+# https://github.com/talorh/cloudflare-terraform
+
+# Accounts come first, because zones use things that belong to the account.
+- name: Create what each Cloudflare account lists
+  hosts: cloudflare_accounts
+  gather_facts: false
+  roles:
+    - role: terraform_oneshot
+
+- name: Create what each Cloudflare zone lists
+  hosts: cloudflare_zones
+  gather_facts: false
+  roles:
+    - role: terraform_oneshot

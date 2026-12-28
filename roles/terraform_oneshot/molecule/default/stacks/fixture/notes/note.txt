@@ -1,0 +1,1 @@
+A file in a subfolder, which a stack reads with file().

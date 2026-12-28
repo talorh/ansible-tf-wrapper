@@ -1,0 +1,32 @@
+# Terraform state and plans hold secrets in plain text. The role deletes its own, and these never go into Git.
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+crash.log
+crash.*.log
+
+# Variables for Terraform come from Ansible. Only the examples of these files belong in Git.
+*.tfvars
+*.tfvars.json
+
+# Secrets. Commit them only as ansible-vault encrypted values.
+.env
+.env.*
+.vault_pass*
+.vault-pass*
+vault_pass*
+*.pem
+*.key
+
+# What Ansible and the tools leave behind.
+*.retry
+.ansible/
+.cache/
+.venv/
+collections/ansible_collections/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.log

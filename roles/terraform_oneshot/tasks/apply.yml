@@ -1,0 +1,35 @@
+---
+# Applies the plan file that the plan step saved, so what runs is what was planned.
+- name: Apply the plan
+  cloud.terraform.terraform:
+    project_path: "{{ __terraform_oneshot_dir }}"
+    plan_file: "{{ __terraform_oneshot_plan_file }}"
+    state: present
+  environment: "{{ __terraform_oneshot_environment }}"
+  register: __terraform_oneshot_apply
+  when:
+    - not ansible_check_mode
+    - __terraform_oneshot_counts.add > 0
+  no_log: true
+
+- name: Read what Terraform created
+  ansible.builtin.import_tasks: created.yml
+  when: not ansible_check_mode
+
+# The fact holds sensitive outputs, so the task that sets it prints nothing.
+- name: Keep the result for later tasks
+  ansible.builtin.set_fact:
+    terraform_oneshot_results: >-
+      {{ terraform_oneshot_results | default({}) | combine({__terraform_oneshot_name:
+           __terraform_oneshot_created | combine({'planned': __terraform_oneshot_counts, 'applied': true})}) }}
+  when: not ansible_check_mode
+  no_log: true
+
+- name: Report what Terraform created
+  ansible.builtin.debug:
+    msg:
+      stack: "{{ __terraform_oneshot_name }}"
+      created: "{{ __terraform_oneshot_created_lines }}"
+      outputs: "{{ __terraform_oneshot_created.outputs }}"
+      note: No state is kept. Keep this list if you may need to find or remove these by hand.
+  when: not ansible_check_mode

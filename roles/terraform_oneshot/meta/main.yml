@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: terraform_oneshot
+  namespace: talorh
+  author: Talor Holloway
+  description: Apply Terraform stacks once from Ansible and keep no state.
+  license: MIT
+  min_ansible_version: "2.18"
+  # Terraform runs on the machine that runs Ansible, so this is where the role works, not what it configures.
+  platforms:
+    - name: GenericLinux
+      versions:
+        - all
+  galaxy_tags:
+    - terraform
+    - cloudflare
+
+# Roles a host needs are listed in the playbook, in order.
+dependencies: []

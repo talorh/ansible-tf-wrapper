@@ -1,0 +1,50 @@
+---
+- name: Check that the credentials are in the environment
+  ansible.builtin.assert:
+    that: lookup('ansible.builtin.env', item) | length > 0
+    fail_msg: >-
+      {{ item }} isn't set. Export it in the shell that runs Ansible, or supply it from a credential in
+      Ansible Automation Platform. Terraform reads it from the environment.
+    quiet: true
+  loop: "{{ terraform_oneshot_required_env }}"
+
+- name: Check that each stack is named once
+  ansible.builtin.assert:
+    that: __terraform_oneshot_names | unique | length == __terraform_oneshot_names | length
+    fail_msg: >-
+      terraform_oneshot_stacks names a stack more than once: {{ __terraform_oneshot_names | join(', ') }}.
+      Put everything for one stack in one entry.
+    quiet: true
+  vars:
+    __terraform_oneshot_names: "{{ terraform_oneshot_stacks | map(attribute='name') }}"
+
+- name: Check that each stack and the files asked for exist
+  ansible.builtin.assert:
+    that:
+      - item.name is ansible.builtin.match(__terraform_oneshot_name_pattern)
+      - __terraform_oneshot_asked | reject('ansible.builtin.match', __terraform_oneshot_file_pattern) | length == 0
+      - __terraform_oneshot_folder is ansible.builtin.directory
+      - __terraform_oneshot_missing | length == 0
+    fail_msg: >-
+      Stack {{ item.name }} needs a folder at {{ __terraform_oneshot_folder }}, named in lower case letters,
+      digits, - and _. Each entry in files must be a .tf file in that folder.
+      Missing: {{ __terraform_oneshot_missing | join(', ') | default('none', true) }}.
+    quiet: true
+  vars:
+    __terraform_oneshot_folder: "{{ terraform_oneshot_stacks_path }}/{{ item.name }}"
+    __terraform_oneshot_asked: "{{ item.files }}"
+    __terraform_oneshot_missing: >-
+      {{ __terraform_oneshot_asked | map('regex_replace', '^', __terraform_oneshot_folder ~ '/')
+         | reject('ansible.builtin.file') | map('ansible.builtin.basename') }}
+  # Ansible prints what a task loops over, so the loop is given the names and files without the variables.
+  loop: "{{ terraform_oneshot_stacks | terraform_oneshot_without_variables }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# Terraform won't make this folder itself. It is made in check mode too, because a plan needs the providers.
+- name: Make the folder that holds downloaded providers
+  ansible.builtin.file:
+    path: "{{ terraform_oneshot_plugin_cache }}"
+    state: directory
+    mode: "0755"
+  check_mode: false

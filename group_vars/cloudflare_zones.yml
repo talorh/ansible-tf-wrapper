@@ -1,0 +1,7 @@
+---
+# Given to every stack that declares a variable of the same name. Each zone is named after its domain in the
+# inventory, and sets cloudflare_zone_id in its own host_vars file.
+terraform_oneshot_variables:
+  account_id: "{{ cloudflare_account_id }}"
+  zone_id: "{{ cloudflare_zone_id }}"
+  domain: "{{ inventory_hostname }}"

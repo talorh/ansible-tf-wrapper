@@ -1,0 +1,24 @@
+---
+# What to run. Each entry is one stack: a folder of Terraform under terraform_oneshot_stacks_path.
+#   - name: dns                  the folder's name
+#     files: [records.tf]        optional. Only these, with terraform.tf, providers.tf and variables.tf
+#     variables: { ... }         values for the stack's Terraform variables
+terraform_oneshot_stacks: []
+
+# Values given to every stack that declares a variable of that name, such as account_id.
+# A stack's own variables win.
+terraform_oneshot_variables: {}
+
+# The folder that holds the stacks.
+terraform_oneshot_stacks_path: "{{ playbook_dir }}/terraform"
+
+# Where Terraform keeps the providers it downloads, so that it downloads each one once.
+terraform_oneshot_plugin_cache: "{{ playbook_dir }}/.cache/terraform-plugins"
+
+# Environment variables that must be set where Ansible runs, such as the provider's API token.
+# The role stops before it runs Terraform if one is missing or empty.
+terraform_oneshot_required_env: []
+
+# The folder to make each working folder in. Empty means the system's temporary folder.
+# State is in the working folder for the length of a run, so a memory-backed folder such as /dev/shm keeps it off disk.
+terraform_oneshot_temp_path: ""

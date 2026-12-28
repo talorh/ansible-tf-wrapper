@@ -1,0 +1,21 @@
+---
+- name: Read what Terraform created before it failed
+  ansible.builtin.import_tasks: created.yml
+
+# A rescue that ends well counts as success, so this fails again with the whole story.
+- name: Stop, and say what failed and what was already made
+  ansible.builtin.fail:
+    msg: |-
+      Stack {{ __terraform_oneshot_name }} failed at "{{ ansible_failed_task.name }}".
+
+      {{ ansible_failed_result.msg | default('No message was given.') | trim }}
+
+      {% if __terraform_oneshot_created_lines | length > 0 %}
+      Terraform had already created these. They aren't rolled back, and no state is kept:
+      {% for line in __terraform_oneshot_created_lines %}
+        - {{ line }}
+      {% endfor %}
+      Running this stack again will try to create them a second time.
+      {% else %}
+      Nothing was created.
+      {% endif %}

@@ -1,0 +1,10 @@
+---
+# Runs the quick checks before each commit. Set it up once with: uvx pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: quick-checks
+        name: Quick checks
+        entry: make quick
+        language: system
+        pass_filenames: false

@@ -1,0 +1,14 @@
+---
+# Shared by converge.yml and verify.yml. Everything a run writes goes under Molecule's own scratch folder.
+terraform_oneshot_test_scratch: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}"
+terraform_oneshot_test_made: "{{ terraform_oneshot_test_scratch }}/made"
+terraform_oneshot_test_result_file: "{{ terraform_oneshot_test_scratch }}/result.json"
+terraform_oneshot_test_secret: not-a-real-secret-4f9a
+
+terraform_oneshot_stacks_path: "{{ lookup('ansible.builtin.env', 'MOLECULE_SCENARIO_DIRECTORY') }}/stacks"
+terraform_oneshot_plugin_cache: "{{ terraform_oneshot_test_scratch }}/plugins"
+terraform_oneshot_temp_path: "{{ terraform_oneshot_test_scratch }}/work"
+terraform_oneshot_variables:
+  owner: team-a
+  # No stack declares this, so it must be left out and not passed on.
+  zone_id: "11111111111111111111111111111111"

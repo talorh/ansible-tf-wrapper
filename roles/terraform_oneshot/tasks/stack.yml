@@ -1,0 +1,34 @@
+---
+# One stack, from an empty folder to a deleted one. Included once for each entry in terraform_oneshot_stacks.
+- name: Make a private working folder
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: terraform_oneshot.
+    path: "{{ terraform_oneshot_temp_path | default(omit, true) }}"
+  register: __terraform_oneshot_workdir
+  check_mode: false
+  changed_when: false
+
+- name: Run Terraform, then delete everything it kept
+  block:
+    - name: Copy the stack and its variables into the working folder
+      ansible.builtin.import_tasks: prepare.yml
+
+    - name: Plan the stack
+      ansible.builtin.import_tasks: plan.yml
+
+    - name: Apply the plan and report what it made
+      ansible.builtin.import_tasks: apply.yml
+
+  rescue:
+    - name: Report the failure and what was made before it
+      ansible.builtin.import_tasks: failed.yml
+
+  always:
+    # The state and the plan hold secrets in plain text, so they go whether the run worked or not.
+    - name: Delete the working folder and the state in it
+      ansible.builtin.file:
+        path: "{{ __terraform_oneshot_dir }}"
+        state: absent
+      check_mode: false
+      changed_when: false

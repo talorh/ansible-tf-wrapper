@@ -1,0 +1,52 @@
+# Checks and tests for people who change this project. Run `make help` for the list.
+SHELL := bash
+.DEFAULT_GOAL := help
+
+# A checkout of https://github.com/talorh/cloudflare-terraform, which the stacks are copied from.
+UPSTREAM ?= ../terraform-examples
+RUN := uv run --locked
+
+export ANSIBLE_COLLECTIONS_PATH := $(CURDIR)/collections
+export ANSIBLE_ROLES_PATH := $(CURDIR)/roles
+export PYTHONDONTWRITEBYTECODE := 1
+
+.PHONY: help setup quick lint stacks units role site check sync
+
+help: ## List the targets
+	@grep -hE '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-8s %s\n", $$1, $$2}'
+
+setup: ## Install the tools and the cloud.terraform collection
+	uv sync --locked
+	$(RUN) ansible-galaxy collection install -r collections/requirements.yml -p collections
+
+quick: ## Run the checks that take seconds. The pre-commit hook runs these
+	$(RUN) yamllint --strict .
+	$(RUN) ruff format --check .
+	$(RUN) ruff check .
+	$(RUN) python tools/check.py layout links private
+
+lint: quick ## Run every linter, the type checker and the checks in tools/check.py
+	$(RUN) ansible-lint
+	$(RUN) ansible-playbook --syntax-check site.yml
+	$(RUN) ansible-inventory --graph > /dev/null
+	$(RUN) mypy
+	$(RUN) python tools/check.py terraform
+	uvx zizmor@1.33.1 --quiet .github/workflows
+	uvx --from actionlint-py==1.7.12.25 actionlint
+
+stacks: ## Check that the stacks are the same as upstream's. Needs a checkout at $(UPSTREAM)
+	$(RUN) python tools/sync_stacks.py $(UPSTREAM) --check
+
+units: ## Run the unit tests
+	$(RUN) pytest tests/test_filters.py tests/test_sync.py
+
+role: ## Run the role's Molecule scenario. It needs no provider and no network
+	cd roles/terraform_oneshot && $(RUN) molecule test
+
+site: ## Run site.yml end to end against a stand-in for Cloudflare, and plan every example
+	$(RUN) pytest tests/test_site.py tests/test_examples.py
+
+check: lint stacks units role site ## Run everything. No Cloudflare account is needed
+
+sync: ## Copy the stacks in again from the checkout at $(UPSTREAM)
+	$(RUN) python tools/sync_stacks.py $(UPSTREAM)

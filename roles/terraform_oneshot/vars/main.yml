@@ -1,0 +1,41 @@
+---
+# Constants, and values worked out during a run. Change the role's behaviour in defaults/main.yml.
+__terraform_oneshot_name: "{{ __terraform_oneshot_stack.name }}"
+__terraform_oneshot_source: "{{ terraform_oneshot_stacks_path }}/{{ __terraform_oneshot_name }}"
+__terraform_oneshot_dir: "{{ __terraform_oneshot_workdir.path }}"
+__terraform_oneshot_plan_file: "{{ __terraform_oneshot_dir }}/oneshot.tfplan"
+
+# Names that can't reach outside the stacks folder.
+__terraform_oneshot_name_pattern: "^[a-z0-9][a-z0-9_-]*$"
+__terraform_oneshot_file_pattern: "^[A-Za-z0-9_][A-Za-z0-9_.-]*\\.tf$"
+
+# Nothing secret goes here. Ansible puts a task's environment on a command line, where other users can read it.
+# Credentials come from the environment that Ansible itself runs in.
+__terraform_oneshot_environment:
+  TF_IN_AUTOMATION: "1"
+  TF_INPUT: "0"
+  TF_PLUGIN_CACHE_DIR: "{{ terraform_oneshot_plugin_cache }}"
+  # Use the provider builds that the stack's lock file names, and never rewrite it.
+  TF_CLI_ARGS_init: "-lockfile=readonly"
+  CHECKPOINT_DISABLE: "1"
+
+# The stack's files, relative to its folder, after leaving out state, tests and the files that weren't asked for.
+__terraform_oneshot_files: >-
+  {{ __terraform_oneshot_found.files | map(attribute='path')
+     | map('ansible.builtin.relpath', __terraform_oneshot_source)
+     | terraform_oneshot_files(__terraform_oneshot_stack.files | default(none)) }}
+__terraform_oneshot_tf_paths: >-
+  {{ __terraform_oneshot_files | select('ansible.builtin.match', '[^/]+\.tf$')
+     | map('regex_replace', '^', __terraform_oneshot_source ~ '/') }}
+__terraform_oneshot_tf_texts: "{{ query('ansible.builtin.file', *__terraform_oneshot_tf_paths) }}"
+__terraform_oneshot_declared: "{{ __terraform_oneshot_tf_texts | terraform_oneshot_declared }}"
+__terraform_oneshot_given: "{{ __terraform_oneshot_stack.variables | default({}) }}"
+__terraform_oneshot_unknown: "{{ __terraform_oneshot_given.keys() | difference(__terraform_oneshot_declared) }}"
+__terraform_oneshot_values: >-
+  {{ terraform_oneshot_variables | dict2items | selectattr('key', 'in', __terraform_oneshot_declared) | items2dict
+     | combine(__terraform_oneshot_given) }}
+
+__terraform_oneshot_counts: "{{ __terraform_oneshot_plan.stdout | default('') | terraform_oneshot_plan_counts }}"
+__terraform_oneshot_created: >-
+  {{ __terraform_oneshot_show.stdout | default('{}', true) | from_json | terraform_oneshot_created }}
+__terraform_oneshot_created_lines: "{{ __terraform_oneshot_created.resources | terraform_oneshot_lines }}"

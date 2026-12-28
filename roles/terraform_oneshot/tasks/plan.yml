@@ -1,0 +1,44 @@
+---
+# Always in check mode, which is how this module makes a plan without applying it. Its result holds the plan in full,
+# so it stays out of the log. One host plans at a time, because Terraform's provider cache isn't safe to fill from two
+# runs at once.
+- name: Initialise and plan
+  cloud.terraform.terraform:
+    project_path: "{{ __terraform_oneshot_dir }}"
+    plan_file: "{{ __terraform_oneshot_plan_file }}"
+    force_init: true
+    check_destroy: true
+    state: present
+  environment: "{{ __terraform_oneshot_environment }}"
+  register: __terraform_oneshot_plan
+  check_mode: true
+  changed_when: ansible_check_mode and __terraform_oneshot_counts.add > 0
+  no_log: true
+  throttle: 1
+
+# A run that starts with no state can only add. Anything else means state or an import reached the working folder.
+- name: Refuse a plan that would change or delete anything
+  ansible.builtin.assert:
+    that:
+      - __terraform_oneshot_counts.change == 0
+      - __terraform_oneshot_counts.destroy == 0
+      - __terraform_oneshot_counts.imported == 0
+    fail_msg: >-
+      The plan for {{ __terraform_oneshot_name }} would import {{ __terraform_oneshot_counts.imported }},
+      change {{ __terraform_oneshot_counts.change }} and destroy {{ __terraform_oneshot_counts.destroy }}.
+      A one-shot run only creates. Take any import, moved or removed block out of the stack.
+    quiet: true
+
+# Terraform hides the values it knows are sensitive, so this is safe to print where a plan run by hand would be.
+- name: Show the plan
+  ansible.builtin.debug:
+    msg: "{{ __terraform_oneshot_plan.stdout_lines }}"
+  when: ansible_check_mode
+
+- name: Keep the plan's result for later tasks
+  ansible.builtin.set_fact:
+    terraform_oneshot_results: >-
+      {{ terraform_oneshot_results | default({}) | combine({__terraform_oneshot_name: {
+           'planned': __terraform_oneshot_counts, 'applied': false,
+           'resources': [], 'outputs': {}, 'sensitive_outputs': {}}}) }}
+  when: ansible_check_mode

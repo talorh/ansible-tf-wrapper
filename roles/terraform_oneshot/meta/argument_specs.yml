@@ -1,0 +1,59 @@
+---
+argument_specs:
+  main:
+    short_description: Apply Terraform stacks once from Ansible and keep no state.
+    description:
+      - Copies each stack into a private working folder, plans it, applies the saved plan, reports the address and ID
+        of everything Terraform created, and deletes the folder with the state in it.
+      - Every run starts with no state, so it can only create. A second run creates everything again.
+      - In check mode it stops after the plan and prints it.
+    options:
+      terraform_oneshot_stacks:
+        description: The stacks to run for this host, in order. Each name may appear once.
+        type: list
+        elements: dict
+        default: []
+        options:
+          name:
+            description: The stack's folder under C(terraform_oneshot_stacks_path).
+            type: str
+            required: true
+          files:
+            description:
+              - The stack's own .tf files to use, such as C(records.tf). Without it, all of them are used.
+              - C(terraform.tf), C(providers.tf) and C(variables.tf) are always used, and so are files in subfolders.
+              - List C(outputs.tf) only if every resource it reads is in a file you listed.
+            type: list
+            elements: str
+          variables:
+            description:
+              - Values for the stack's Terraform variables. A name the stack doesn't declare stops the run.
+              - They are written to a file that only you can read, and never to a command line.
+            type: dict
+      terraform_oneshot_variables:
+        description:
+          - Values given to every stack that declares a variable of the same name, such as C(account_id).
+          - A stack's own C(variables) win.
+        type: dict
+        default: {}
+      terraform_oneshot_stacks_path:
+        description: The folder that holds the stacks. The default is C(terraform) beside the playbook.
+        type: path
+      terraform_oneshot_plugin_cache:
+        description:
+          - Where Terraform keeps the providers it downloads. The role makes the folder.
+          - The default is C(.cache/terraform-plugins) beside the playbook.
+        type: path
+      terraform_oneshot_required_env:
+        description:
+          - Environment variables that must be set where Ansible runs, such as the provider's API token.
+          - The role stops before it runs Terraform if one is missing or empty.
+        type: list
+        elements: str
+        default: []
+      terraform_oneshot_temp_path:
+        description:
+          - The folder to make each working folder in. Empty means the system's temporary folder.
+          - State is in the working folder during a run, so a memory-backed folder such as C(/dev/shm) keeps it off disk.
+        type: str
+        default: ""

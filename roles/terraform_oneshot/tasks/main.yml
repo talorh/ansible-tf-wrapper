@@ -1,0 +1,12 @@
+---
+- name: Check the inputs before running anything
+  ansible.builtin.import_tasks: preflight.yml
+
+# Dynamic, because the list of stacks is only known at run time.
+- name: Run each stack once
+  ansible.builtin.include_tasks:
+    file: "{{ role_path }}/tasks/stack.yml"
+  loop: "{{ terraform_oneshot_stacks }}"
+  loop_control:
+    loop_var: __terraform_oneshot_stack
+    label: "{{ __terraform_oneshot_stack.name }}"

@@ -1,0 +1,46 @@
+---
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, to notice when a new release of a tool or the registry breaks an unchanged project.
+    - cron: "17 19 * * SUN"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          # The wrapper adds its own lines to Terraform's output, which the role and the tools read.
+          terraform_wrapper: false
+      # Outside the workspace, so the linters don't read it.
+      - name: Fetch cloudflare-terraform at the commit the stacks were copied from
+        run: |
+          set -euo pipefail
+          commit="$(jq -r .commit terraform/UPSTREAM.json)"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "terraform/UPSTREAM.json has no commit" >&2; exit 1; }
+          git clone --quiet https://github.com/talorh/cloudflare-terraform.git "$RUNNER_TEMP/upstream"
+          git -C "$RUNNER_TEMP/upstream" checkout --quiet --detach "$commit"
+      - name: Install the tools and the collection
+        run: make setup
+      - name: Run every check
+        run: make check UPSTREAM="$RUNNER_TEMP/upstream"
