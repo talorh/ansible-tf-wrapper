@@ -41,7 +41,8 @@ make help     # every target
 No Cloudflare account is needed. CI runs `make check`.
 
 The first run downloads the Cloudflare provider into `.cache/terraform-plugins`, so it needs to reach
-`registry.terraform.io`.
+`registry.terraform.io`. If Ansible Galaxy can't be reached, `make setup` installs the collection from its commit on
+GitHub instead.
 
 ## Rules for this work
 

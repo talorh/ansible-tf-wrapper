@@ -5,6 +5,8 @@ SHELL := bash
 # A checkout of https://github.com/talorh/cloudflare-terraform, which the stacks are copied from.
 UPSTREAM ?= ../terraform-examples
 RUN := uv run --locked
+# Release 5.0.0 of cloud.terraform on GitHub, by its commit. Only used when Ansible Galaxy can't be reached.
+COLLECTION_SOURCE := git+https://github.com/ansible-collections/cloud.terraform.git,25254bfcad8916f88fe7204d122d133f7dc21d19
 
 export ANSIBLE_COLLECTIONS_PATH := $(CURDIR)/collections
 export ANSIBLE_ROLES_PATH := $(CURDIR)/roles
@@ -17,7 +19,8 @@ help: ## List the targets
 
 setup: ## Install the tools and the cloud.terraform collection
 	uv sync --locked
-	$(RUN) ansible-galaxy collection install -r collections/requirements.yml -p collections
+	$(RUN) ansible-galaxy collection install -r collections/requirements.yml -p collections \
+		|| $(RUN) ansible-galaxy collection install "$(COLLECTION_SOURCE)" -p collections
 
 quick: ## Run the checks that take seconds. The pre-commit hook runs these
 	$(RUN) yamllint --strict .
