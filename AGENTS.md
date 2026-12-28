@@ -9,7 +9,8 @@ hand.
 ## Hard rules
 
 1. **Never run `site.yml` without `--check` unless the person said yes to that run.** A run creates real objects, and
-   nothing here can remove them. Show the plan from `--check` when you ask.
+   nothing here can remove them. Show the plan from `--check` when you ask. Claude Code asks before such a run:
+   `.claude/settings.json` passes every shell command to `tools/ask_before_real_run.py`.
 2. **Never run the same stack on the same host twice.** No state is kept, so a second run creates everything again.
    Take a stack out of `terraform_oneshot_stacks` once it has run.
 3. **Never write a token or secret into a file, a command or your output.** The token is `CLOUDFLARE_API_TOKEN` in the
@@ -31,7 +32,7 @@ hand.
 | Read any file. Run `make check` and anything in it | Run `site.yml` without `--check` |
 | Run `site.yml --check` | Create, roll or delete an API token |
 | Edit vars files, inventory, the role, the tools and the docs | Run `make sync`, which replaces the stacks |
-| Add a stack of your own under `terraform/` | Change `.github/`, or weaken a lint rule or a test |
+| Add a stack of your own under `terraform/` | Change `.github/` or `.claude/`, or weaken a lint rule or a test |
 | Commit locally | Push, or open a pull request |
 
 ## Standards
@@ -67,6 +68,7 @@ load each one. Follow every **Must** rule, and give a reason for skipping a **Sh
 | `terraform/` | The stacks, one folder for each Cloudflare product |
 | `examples/` | Example variables for each stack |
 | `tools/` | `sync_stacks.py` copies the stacks in. `check.py` holds the project's own checks |
+| `.claude/settings.json` | The hook that asks before a playbook runs without `--check` |
 | `tests/` | Unit tests, the stand-in for Cloudflare's API and end-to-end tests |
 | `docs/` | Guides, and `decisions.md` for why |
 

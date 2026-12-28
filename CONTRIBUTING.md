@@ -24,6 +24,7 @@ make help     # every target
 | `terraform/<stack>` | The stacks | `tools/sync_stacks.py`, from cloudflare-terraform |
 | `examples/*.yml`, `docs/stacks.md` | Example variables and the list of stacks | `tools/sync_stacks.py` |
 | `tools/check.py` | The checks no other tool does | Hand |
+| `tools/ask_before_real_run.py`, `.claude/settings.json` | Makes Claude Code ask a person before it runs a playbook without `--check` | Hand |
 | `tests/` | Unit tests, a stand-in for Cloudflare's API and `site.yml` run end to end | Hand |
 | `docs/standards/` | Copies of the standards this project keeps. [STANDARDS.md](STANDARDS.md) lists them | Copied in. Don't edit |
 
@@ -33,7 +34,7 @@ make help     # every target
 |---|---|---|
 | `make lint` | yamllint, ansible-lint with the production profile, ruff, mypy and `tools/check.py`: the layout, the links, no secret or real ID in a file and every stack valid | 1 minute |
 | `make stacks` | The stacks, examples and `docs/stacks.md` are what a copy from upstream would write. Needs a checkout of cloudflare-terraform at `../terraform-examples`, or `UPSTREAM=<path>` | 5 seconds |
-| `make units` | The filters and the copy tool | 1 second |
+| `make units` | The filters, the copy tool and the hook for Claude Code | 1 second |
 | `make role` | The role, with Molecule | 1 minute |
 | `make site` | `site.yml` against the stand-in, and a plan of every example | 5 minutes |
 | `make check` | All of them | 7 minutes |

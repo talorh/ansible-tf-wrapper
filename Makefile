@@ -41,7 +41,7 @@ stacks: ## Check that the stacks are the same as upstream's. Needs a checkout at
 	$(RUN) python tools/sync_stacks.py $(UPSTREAM) --check
 
 units: ## Run the unit tests
-	$(RUN) pytest tests/test_filters.py tests/test_sync.py
+	$(RUN) pytest tests/test_filters.py tests/test_sync.py tests/test_hook.py
 
 role: ## Run the role's Molecule scenario. It needs no provider and no network
 	cd roles/terraform_oneshot && $(RUN) molecule test
