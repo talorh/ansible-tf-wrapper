@@ -31,7 +31,7 @@ Each entry in `terraform_oneshot_stacks`:
 | Key | Default | Effect |
 |---|---|---|
 | `name` | (required) | The stack's folder under `terraform_oneshot_stacks_path`. Lower case letters, digits, `-` and `_` |
-| `files` | Every `.tf` file | The stack's own `.tf` files to use. `terraform.tf`, `providers.tf`, `variables.tf` and files in subfolders are always used |
+| `files` | Every `.tf` file | The stack's own `.tf` files to use. `terraform.tf`, `providers.tf`, `variables.tf` and files in subfolders are always used. A `files` key with nothing in it is refused |
 | `variables` | `{}` | Values for the stack's Terraform variables. A name the stack doesn't declare stops the run |
 
 `meta/argument_specs.yml` has the types, and Ansible checks them before the role starts.
@@ -84,6 +84,8 @@ reads, and the Cloudflare provider sends each ruleset as a dry run.
 | A committed `.terraform.lock.hcl`, if it uses a provider | `terraform init` runs with `-lockfile=readonly`, so every run uses the provider build that was tested |
 | Credentials from the environment | The role has no safe way to pass one. Name each variable in `terraform_oneshot_required_env` |
 | Variables in `.tf` files at the top of the folder | The role reads their names from there, to check what it was given |
+| Terraform in `.tf` files, with none written as `.tf.json` | The checks for variables and for a backend read `.tf` files only. The role refuses a stack with a `.tf.json` file |
+| No links | A link may lead outside the stack. The role refuses a stack that has one |
 
 ## What is never copied into a run
 

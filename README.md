@@ -110,7 +110,8 @@ flowchart LR
 - The API token comes from the environment and is never written to a file, a variable or a command line.
 - Terraform's variables go into a file that only you can read, in a folder that only you can open. That folder also
   holds the plan and the state for the length of a run, then it is deleted.
-- Secrets never appear in Ansible's output. The tests check this at the highest verbosity.
+- Secrets never appear in Ansible's output, and never reach a callback plugin such as the one behind a job log. The
+  tests check both, at the highest verbosity.
 - Give each token only the permissions its stacks need. Each stack's README lists them.
 - Report a vulnerability privately. [SECURITY.md](SECURITY.md) says how.
 
@@ -121,8 +122,8 @@ Tested on 28 December 2026 on Linux, with Terraform 1.17.3, ansible-core 2.22.1,
 
 | Part | Checked | Not checked |
 |---|---|---|
-| The role | A Molecule scenario with a stack that needs no provider: a run, a second run, a failure half-way, a misspelt variable, a stack with old state in its folder and a stack that would keep state | macOS |
-| `site.yml` | End to end with the real Cloudflare provider against a stand-in for Cloudflare's API: `--check`, a run, a second run, a failure half-way, a missing token and that no secret is printed | **A real Cloudflare account. Nothing here has been applied to one** |
+| The role | A Molecule scenario with a stack that needs no provider: a run, a second run, a failure half-way, a misspelt variable, a stack with old state in its folder, a stack that would keep state, a stack with a link or a `.tf.json` file and an empty `files` key | macOS |
+| `site.yml` | End to end with the real Cloudflare provider against a stand-in for Cloudflare's API: `--check`, a run, a second run, a failure half-way, a failed account stopping the run before any zone, a missing token and that no secret is printed or handed to a callback plugin | **A real Cloudflare account. Nothing here has been applied to one** |
 | The 38 stacks | Each is valid against the provider, and identical to its upstream copy. 36 make a plan through the playbook from their example variables | `account` and `zero-trust-casb-and-risk` aren't planned, because they look things up in a real account. [Upstream's own list](https://github.com/talorh/cloudflare-terraform/blob/main/docs/coverage.md) says which resource types have been applied for real |
 | Ansible Automation Platform and Ansible Navigator | Nothing | Both. [How it works](docs/how-it-works.md#run-it-from-aap-or-navigator) says what they would need |
 

@@ -18,6 +18,17 @@
   vars:
     __terraform_oneshot_names: "{{ terraform_oneshot_stacks | map(attribute='name') }}"
 
+- name: Check that no stack has a key with nothing in it
+  ansible.builtin.assert:
+    that: item.blank | length == 0
+    fail_msg: >-
+      Stack {{ item.name }} has nothing under {{ item.blank | join(' and ') }}. Give it a value or take the key out.
+      Without files, the whole stack runs.
+    quiet: true
+  loop: "{{ terraform_oneshot_stacks | terraform_oneshot_without_variables }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Check that each stack and the files asked for exist
   ansible.builtin.assert:
     that:
@@ -48,3 +59,4 @@
     state: directory
     mode: "0755"
   check_mode: false
+  changed_when: false

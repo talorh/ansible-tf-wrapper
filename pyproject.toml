@@ -39,6 +39,8 @@ strict = true
 python_version = "3.13"
 files = ["tools", "tests", "roles/terraform_oneshot/filter_plugins"]
 mypy_path = ["tests", "tools", "roles/terraform_oneshot/filter_plugins"]
+# A plugin for Ansible, whose base class has no types to check against.
+exclude = ["tests/callback_plugins/"]
 
 [tool.pytest.ini_options]
 addopts = "-q --strict-markers"

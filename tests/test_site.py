@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+import yaml
 from conftest import ROOT, TOKEN, Project
 
 WWW: dict[str, object] = {"name": "www.example.com", "type": "A", "content": "192.0.2.10", "proxied": True}
@@ -49,6 +50,7 @@ def test_a_run_creates_the_records_and_reports_their_ids(project: Project) -> No
     assert recap(done.stdout) == (1, 0), "only the apply counts as a change"
     assert project.account.tokens == {f"Bearer {TOKEN}"}, "Terraform takes the token from Ansible's own environment"
     assert TOKEN not in done.stdout
+    assert TOKEN not in project.events()
     assert project.left_behind() == []
 
 
@@ -78,6 +80,22 @@ def test_a_run_that_fails_half_way_lists_what_it_created(project: Project) -> No
     assert '- cloudflare_dns_record.this["broken"]' not in done.stdout, "the refused record isn't listed as created"
     assert recap(done.stdout)[1] == 1
     assert project.left_behind() == []
+
+
+def test_a_failed_account_stops_the_run_before_any_zone(project: Project) -> None:
+    accounts: dict[str, dict[str, object]] = {"broken-account": {}, "fine-account": {}}
+    groups = {"cloudflare_accounts": {"hosts": accounts}, "cloudflare_zones": {"hosts": {"example.com": {}}}}
+    inventory = project.folder / "inventory" / "hosts.yml"
+    inventory.write_text(yaml.safe_dump({"cloudflare": {"children": groups}}), encoding="utf-8")
+    project.stacks([{"name": "dns", "variables": {"no_such_variable": 1}}], host="broken-account")
+    project.stacks(records(www=WWW))
+
+    done = project.play()
+
+    assert done.returncode != 0
+    assert "has no variable named no_such_variable" in done.stdout
+    assert "PLAY [Create what each Cloudflare zone lists]" not in done.stdout, "one account that works isn't enough"
+    assert project.account.requests == []
 
 
 def test_a_missing_token_stops_the_run_before_terraform(project: Project) -> None:
@@ -132,4 +150,5 @@ def test_a_secret_variable_and_a_secret_output_never_reach_the_screen(project: P
     assert (made / "a.txt").read_text(encoding="utf-8") == "alpha by nobody", "Terraform ran, and only on the real run"
     assert secret not in planned.stdout
     assert secret not in done.stdout
+    assert secret not in project.events(), "callback plugins, such as the one that feeds a job log, never get it"
     assert project.left_behind() == []

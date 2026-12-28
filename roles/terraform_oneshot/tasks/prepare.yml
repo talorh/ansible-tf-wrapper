@@ -4,8 +4,20 @@
     paths: "{{ __terraform_oneshot_source }}"
     recurse: true
     hidden: true
-    file_type: file
+    file_type: any
   register: __terraform_oneshot_found
+
+- name: Check that the role can read everything the stack would run
+  ansible.builtin.assert:
+    that:
+      - __terraform_oneshot_links | length == 0
+      - __terraform_oneshot_json | length == 0
+    fail_msg: >-
+      Stack {{ __terraform_oneshot_name }} has files this role won't run.
+      Links: {{ __terraform_oneshot_links | join(', ') | default('none', true) }}.
+      Terraform written as JSON: {{ __terraform_oneshot_json | join(', ') | default('none', true) }}.
+      Put the file itself in place of a link, and write Terraform as .tf files, so the role can check what it runs.
+    quiet: true
 
 # Only the chosen files are copied. A state file left in the stack's folder would make Terraform plan to change or
 # delete what that state lists, so it must never come along.

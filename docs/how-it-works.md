@@ -18,6 +18,8 @@ When the code and this page disagree, one of them is wrong.
 
 Ansible decides what runs, where and in which order. Terraform decides how to create it.
 
+Accounts run before zones. If any account fails, the run stops there and no zone is touched.
+
 ## One run of one stack
 
 | Step | What the role does | Where to read it |
@@ -25,7 +27,7 @@ Ansible decides what runs, where and in which order. Terraform decides how to cr
 | 1 | Checks the inputs: the token is in the environment, each stack has a folder and each file asked for exists | `tasks/preflight.yml` |
 | 2 | Makes a private working folder that only you can open | `tasks/stack.yml` |
 | 3 | Copies the stack's files into it. State, plans, variables files, `.terraform` and tests are never copied | `tasks/prepare.yml` |
-| 4 | Stops if the stack has a `backend` or `cloud` block, or was given a variable it doesn't declare | `tasks/prepare.yml` |
+| 4 | Stops if the stack has a link, a `.tf.json` file or a `backend` or `cloud` block, or was given a variable it doesn't declare | `tasks/prepare.yml` |
 | 5 | Writes the variables to `terraform.tfvars.json`, which only you can read | `tasks/prepare.yml` |
 | 6 | Runs `terraform init` with the stack's lock file, then `terraform plan`. Saves the plan | `tasks/plan.yml` |
 | 7 | Stops if the plan would import, change or destroy anything | `tasks/plan.yml` |
@@ -110,6 +112,10 @@ To keep state off disk altogether, point `terraform_oneshot_temp_path` at a memo
 | The API token | Terraform inherits `CLOUDFLARE_API_TOKEN` from the environment Ansible runs in | That environment only. It is never a variable or a task argument |
 | A secret Terraform variable | From Ansible Vault, into `terraform.tfvars.json` in the working folder | The working folder, until it is deleted |
 | A secret that Cloudflare returns, such as a tunnel token | Into the state, then into `terraform_oneshot_results[stack].sensitive_outputs` for later tasks | Memory, for the rest of the play. It is never printed |
+
+Ansible hands every callback plugin what each task loops over, and Ansible Automation Platform keeps that in its job
+events. So the role loops over the stacks' names and never over the stacks themselves, whose variables can be
+secret. A test records everything a callback plugin is given, and looks for the secrets in it.
 
 The role doesn't pass the token through a task's `environment`, because Ansible puts those values on a command line
 that other users of the machine can read. That was checked on ansible-core 2.22.1 on 28 December 2026.

@@ -41,6 +41,10 @@ class Project:
             "CLOUDFLARE_BASE_URL": self.account.url,
             "ANSIBLE_NOCOLOR": "1",
             "ANSIBLE_FORCE_COLOR": "0",
+            # Record what every callback plugin is given, which is more than the screen shows.
+            "ANSIBLE_CALLBACK_PLUGINS": str(ROOT / "tests" / "callback_plugins"),
+            "ANSIBLE_CALLBACKS_ENABLED": "dump_everything",
+            "DUMP_EVERYTHING_TO": str(self.events_file),
         }
         env.pop("CLOUDFLARE_API_TOKEN", None)
         if token is not None:
@@ -53,6 +57,14 @@ class Project:
         # Terraform and Ansible both wrap long lines, so a test looks for its words on one line of single spaces.
         done.stdout = " ".join(done.stdout.split())
         return done
+
+    @property
+    def events_file(self) -> Path:
+        return self.folder.parent / "events.jsonl"
+
+    def events(self) -> str:
+        """Everything Ansible handed to callback plugins: each task's result, and what each loop ran over."""
+        return self.events_file.read_text(encoding="utf-8")
 
     def left_behind(self) -> list[str]:
         """Anything still in the folder that working folders are made in."""

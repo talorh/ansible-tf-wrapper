@@ -32,8 +32,19 @@ PLAN = re.compile(r"^Plan: (?:(\d+) to import, )?(\d+) to add, (\d+) to change, 
 
 
 def without_variables(stacks: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Each stack's name and files only. Ansible prints what a task loops over, and variables can be secret."""
-    return [{"name": stack.get("name"), "files": stack.get("files") or []} for stack in stacks]
+    """Each stack's name and files only. Ansible prints what a task loops over, and variables can be secret.
+
+    `blank` names the keys that are there with nothing in them. A `files:` left empty would otherwise mean every
+    file, which is the opposite of what someone who emptied it meant.
+    """
+    return [
+        {
+            "name": stack.get("name"),
+            "files": stack.get("files") or [],
+            "blank": [key for key in ("files", "variables") if key in stack and not stack[key] and stack[key] != {}],
+        }
+        for stack in stacks
+    ]
 
 
 def stack_files(paths: Iterable[str], only: Iterable[str] | None = None) -> list[str]:

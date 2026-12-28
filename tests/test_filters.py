@@ -172,7 +172,16 @@ def test_each_resource_gets_a_line_a_person_can_act_on() -> None:
 def test_a_loop_over_the_stacks_is_given_no_variables_to_print() -> None:
     stacks: list[dict[str, object]] = [
         {"name": "dns", "files": ["records.tf"], "variables": {"tsig_secret": "not-real"}},
-        {"name": "waf"},
+        {"name": "waf", "variables": {}},
     ]
 
-    assert without_variables(stacks) == [{"name": "dns", "files": ["records.tf"]}, {"name": "waf", "files": []}]
+    assert without_variables(stacks) == [
+        {"name": "dns", "files": ["records.tf"], "blank": []},
+        {"name": "waf", "files": [], "blank": []},
+    ]
+
+
+def test_a_key_left_with_nothing_in_it_is_reported_and_not_read_as_everything() -> None:
+    stacks: list[dict[str, object]] = [{"name": "dns", "files": None, "variables": None}, {"name": "waf", "files": []}]
+
+    assert [stack["blank"] for stack in without_variables(stacks)] == [["files", "variables"], ["files"]]

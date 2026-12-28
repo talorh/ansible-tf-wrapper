@@ -1,6 +1,8 @@
 ---
 # Constants, and values worked out during a run. Change the role's behaviour in defaults/main.yml.
-__terraform_oneshot_name: "{{ __terraform_oneshot_stack.name }}"
+# tasks/main.yml loops over the stacks' names, as __terraform_oneshot_name. This is the stack of that name.
+__terraform_oneshot_stack: >-
+  {{ terraform_oneshot_stacks | selectattr('name', 'equalto', __terraform_oneshot_name) | first }}
 __terraform_oneshot_source: "{{ terraform_oneshot_stacks_path }}/{{ __terraform_oneshot_name }}"
 __terraform_oneshot_dir: "{{ __terraform_oneshot_workdir.path }}"
 __terraform_oneshot_plan_file: "{{ __terraform_oneshot_dir }}/oneshot.tfplan"
@@ -21,9 +23,15 @@ __terraform_oneshot_environment:
 
 # The stack's files, relative to its folder, after leaving out state, tests and the files that weren't asked for.
 __terraform_oneshot_files: >-
-  {{ __terraform_oneshot_found.files | map(attribute='path')
+  {{ __terraform_oneshot_found.files | selectattr('isreg') | map(attribute='path')
      | map('ansible.builtin.relpath', __terraform_oneshot_source)
      | terraform_oneshot_files(__terraform_oneshot_stack.files | default(none)) }}
+# What the role won't run, because it couldn't check it: a link may lead anywhere, and Terraform also reads files
+# written as JSON, which the checks for variables and for a backend don't read.
+__terraform_oneshot_links: >-
+  {{ __terraform_oneshot_found.files | selectattr('islnk') | map(attribute='path')
+     | map('ansible.builtin.relpath', __terraform_oneshot_source) | terraform_oneshot_files }}
+__terraform_oneshot_json: "{{ __terraform_oneshot_files | select('ansible.builtin.match', '[^/]+\\.tf\\.json$') }}"
 __terraform_oneshot_tf_paths: >-
   {{ __terraform_oneshot_files | select('ansible.builtin.match', '[^/]+\.tf$')
      | map('regex_replace', '^', __terraform_oneshot_source ~ '/') }}
@@ -32,7 +40,7 @@ __terraform_oneshot_declared: "{{ __terraform_oneshot_tf_texts | terraform_onesh
 __terraform_oneshot_given: "{{ __terraform_oneshot_stack.variables | default({}) }}"
 __terraform_oneshot_unknown: "{{ __terraform_oneshot_given.keys() | difference(__terraform_oneshot_declared) }}"
 __terraform_oneshot_values: >-
-  {{ terraform_oneshot_variables | dict2items | selectattr('key', 'in', __terraform_oneshot_declared) | items2dict
+  {{ terraform_oneshot_variables | default({}, true) | dict2items | selectattr('key', 'in', __terraform_oneshot_declared) | items2dict
      | combine(__terraform_oneshot_given) }}
 
 __terraform_oneshot_counts: "{{ __terraform_oneshot_plan.stdout | default('') | terraform_oneshot_plan_counts }}"

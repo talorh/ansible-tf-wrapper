@@ -10,7 +10,9 @@ hand.
 
 1. **Never run `site.yml` without `--check` unless the person said yes to that run.** A run creates real objects, and
    nothing here can remove them. Show the plan from `--check` when you ask. Claude Code asks before such a run:
-   `.claude/settings.json` passes every shell command to `tools/ask_before_real_run.py`.
+   `.claude/settings.json` passes each command from the Bash, Monitor and desktop-commander process tools to
+   `tools/ask_before_real_run.py`. It reads only the command line, so a script that runs a playbook gets past it.
+   The rule still holds.
 2. **Never run the same stack on the same host twice.** No state is kept, so a second run creates everything again.
    Take a stack out of `terraform_oneshot_stacks` once it has run.
 3. **Never write a token or secret into a file, a command or your output.** The token is `CLOUDFLARE_API_TOKEN` in the
@@ -31,8 +33,8 @@ hand.
 |---|---|
 | Read any file. Run `make check` and anything in it | Run `site.yml` without `--check` |
 | Run `site.yml --check` | Create, roll or delete an API token |
-| Edit vars files, inventory, the role, the tools and the docs | Run `make sync`, which replaces the stacks |
-| Add a stack of your own under `terraform/` | Change `.github/` or `.claude/`, or weaken a lint rule or a test |
+| Edit vars files, inventory, the role, the other tools and the docs | Run `make sync`, which replaces the stacks |
+| Add a stack of your own under `terraform/` | Change `.github/`, `.claude/` or `tools/ask_before_real_run.py`, or weaken a lint rule or a test |
 | Commit locally | Push, or open a pull request |
 
 ## Standards
@@ -87,6 +89,8 @@ A plan can't show whether an object already exists. Ask the person, or look in t
 - Write the failing test first: a case in `molecule/default/verify.yml`, `tests/test_site.py` or `tests/test_filters.py`.
 - `tasks/main.yml` only imports. Internal variables start with `__terraform_oneshot_`, and live in `vars/main.yml`.
 - Housekeeping tasks have `changed_when: false`, so the only change a run reports is the apply.
+- Never loop over `terraform_oneshot_stacks` itself. Ansible gives callback plugins what a task loops over, and a
+  stack's variables can be secret. Loop over the names, or over `terraform_oneshot_without_variables`.
 - Tasks that must run in check mode, to reach the plan, have `check_mode: false`. They write only to the working folder.
 - Add an input to `defaults/main.yml`, `meta/argument_specs.yml` and the role's README together.
 

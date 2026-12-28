@@ -24,7 +24,7 @@ make help     # every target
 | `terraform/<stack>` | The stacks | `tools/sync_stacks.py`, from cloudflare-terraform |
 | `examples/*.yml`, `docs/stacks.md` | Example variables and the list of stacks | `tools/sync_stacks.py` |
 | `tools/check.py` | The checks no other tool does | Hand |
-| `tools/ask_before_real_run.py`, `.claude/settings.json` | Makes Claude Code ask a person before it runs a playbook without `--check` | Hand |
+| `tools/ask_before_real_run.py`, `.claude/settings.json` | Makes Claude Code ask a person before it runs a playbook without `--check`. It asks whenever it is unsure, or can't start | Hand |
 | `tests/` | Unit tests, a stand-in for Cloudflare's API and `site.yml` run end to end | Hand |
 | `docs/standards/` | Copies of the standards this project keeps. [STANDARDS.md](STANDARDS.md) lists them | Copied in. Don't edit |
 
@@ -53,6 +53,7 @@ GitHub instead.
 - Never weaken the three guards: the files that are never copied, the refusal of a plan that does more than add, and
   the refusal of a stack that keeps state.
 - Keep every task that calls `cloud.terraform.terraform` at `no_log: true`. Its result holds the state.
+- Never loop over `terraform_oneshot_stacks` itself. What a task loops over reaches every callback plugin.
 - Don't pass a secret through a task's `environment`. Ansible puts it on a command line.
 - Use made-up values: `example.com`, and IDs of one repeated character. `tools/check.py private` enforces it.
 - Say in the README's [What has been tested](README.md#what-has-been-tested) what you ran, and what you couldn't.

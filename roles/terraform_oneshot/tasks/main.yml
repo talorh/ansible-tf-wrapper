@@ -2,11 +2,11 @@
 - name: Check the inputs before running anything
   ansible.builtin.import_tasks: preflight.yml
 
-# Dynamic, because the list of stacks is only known at run time.
+# Dynamic, because the list of stacks is only known at run time. Ansible hands what a task loops over to every
+# callback plugin, and a stack's variables can be secret, so the loop gets each stack's name and nothing else.
 - name: Run each stack once
   ansible.builtin.include_tasks:
     file: "{{ role_path }}/tasks/stack.yml"
-  loop: "{{ terraform_oneshot_stacks }}"
+  loop: "{{ terraform_oneshot_stacks | map(attribute='name') }}"
   loop_control:
-    loop_var: __terraform_oneshot_stack
-    label: "{{ __terraform_oneshot_stack.name }}"
+    loop_var: __terraform_oneshot_name

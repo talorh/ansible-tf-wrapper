@@ -17,6 +17,8 @@ holds Terraform's own error, and a list of anything that was created first.
 | `Stack <name> needs a folder at ...` | The name isn't a folder under `terraform/`, or a file in `files` isn't in that folder. [Stacks](stacks.md) lists the names |
 | `names a stack more than once` | Put everything for one stack in one entry of `terraform_oneshot_stacks` |
 | `Stack <name> has no variable named ...` | A key under `variables` is misspelt, or belongs to a file you left out of `files`. The message lists the variables the stack declares |
+| `has nothing under files` | A `files:` or `variables:` key is there with no value. Give it one, or take the key out. An empty `files` isn't read as the whole stack |
+| `has files this role won't run` | A stack of your own has a link, or Terraform written as `.tf.json`. Put the file itself in place of the link, and write the Terraform as `.tf` |
 | `has a backend or cloud block` | The stack is set up to keep state. Take the block out, or run that stack with Terraform itself |
 
 ## While Terraform plans

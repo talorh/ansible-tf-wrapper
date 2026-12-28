@@ -153,6 +153,11 @@
 
     # A person may have run Terraform by hand in a stack's folder. What that leaves must never reach a one-shot run:
     # the state lists something to destroy, and the tfvars file sets a different owner.
+    - name: Clear what an earlier test run left in the copy
+      ansible.builtin.file:
+        path: "{{ terraform_oneshot_test_scratch }}/used-by-hand"
+        state: absent
+
     - name: Copy the stack to a folder of its own
       ansible.builtin.copy:
         src: "{{ terraform_oneshot_stacks_path }}/fixture"
@@ -247,3 +252,67 @@
           - terraform_oneshot_test_backend is defined
           - "'has a backend or cloud block' in terraform_oneshot_test_backend"
           - "'Nothing was created' in terraform_oneshot_test_backend"
+
+    # Terraform would run both of these, and the role's checks can't read either: a link may lead anywhere, and
+    # the checks for variables and for a backend only read .tf files.
+    - name: Take the backend out again
+      ansible.builtin.file:
+        path: "{{ terraform_oneshot_test_scratch }}/used-by-hand/fixture/backend.tf"
+        state: absent
+
+    - name: Give the stack a backend written as JSON
+      ansible.builtin.copy:
+        content: "{{ {'terraform': {'backend': {'local': {'path': 'kept.tfstate'}}}} | to_json }}"
+        dest: "{{ terraform_oneshot_test_scratch }}/used-by-hand/fixture/backend.tf.json"
+        mode: "0600"
+
+    - name: Give the stack a file that is a link
+      ansible.builtin.file:
+        src: "{{ terraform_oneshot_stacks_path }}/fixture/extras.tf"
+        dest: "{{ terraform_oneshot_test_scratch }}/used-by-hand/fixture/linked.tf"
+        state: link
+
+    - name: Run a stack with files the role can't check
+      block:
+        - name: Run the role
+          ansible.builtin.include_role:
+            name: terraform_oneshot
+          vars:
+            terraform_oneshot_stacks_path: "{{ terraform_oneshot_test_scratch }}/used-by-hand"
+            terraform_oneshot_stacks:
+              - name: fixture
+                variables: "{{ terraform_oneshot_test_variables }}"
+      rescue:
+        - name: Keep the failure
+          ansible.builtin.set_fact:
+            terraform_oneshot_test_unread: "{{ ansible_failed_result.msg }}"
+
+    - name: Check that the link and the JSON file are named, and nothing ran
+      ansible.builtin.assert:
+        that:
+          - terraform_oneshot_test_unread is defined
+          - "'Links: linked.tf.' in terraform_oneshot_test_unread"
+          - "'Terraform written as JSON: backend.tf.json.' in terraform_oneshot_test_unread"
+          - "'Nothing was created' in terraform_oneshot_test_unread"
+
+    # Someone who empties `files` means fewer files, never the whole stack.
+    - name: Leave a stack's files key with nothing in it
+      block:
+        - name: Run the role
+          ansible.builtin.include_role:
+            name: terraform_oneshot
+          vars:
+            terraform_oneshot_stacks:
+              - name: fixture
+                files:
+                variables: "{{ terraform_oneshot_test_variables }}"
+      rescue:
+        - name: Keep the failure
+          ansible.builtin.set_fact:
+            terraform_oneshot_test_blank: "{{ ansible_failed_result.results[0].msg }}"
+
+    - name: Check that the empty key is refused before anything runs
+      ansible.builtin.assert:
+        that:
+          - terraform_oneshot_test_blank is defined
+          - "'has nothing under files' in terraform_oneshot_test_blank"
