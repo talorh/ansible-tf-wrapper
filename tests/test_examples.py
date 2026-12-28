@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -17,10 +18,12 @@ def example_files() -> list[Path]:
     return sorted((ROOT / "examples").glob("*.yml"))
 
 
-def test_every_stack_has_an_example() -> None:
-    stacks = {folder.name for folder in (ROOT / "terraform").iterdir() if folder.is_dir()}
+def test_every_copied_stack_has_an_example() -> None:
+    # Only the stacks that were copied in. A stack of your own needs no example.
+    copied = set(json.loads((ROOT / "terraform" / "UPSTREAM.json").read_text(encoding="utf-8"))["stacks"])
 
-    assert {path.stem for path in example_files()} == stacks
+    assert copied <= {folder.name for folder in (ROOT / "terraform").iterdir() if folder.is_dir()}
+    assert copied <= {path.stem for path in example_files()}
 
 
 def test_every_example_plans_through_the_playbook(project: Project) -> None:

@@ -110,7 +110,10 @@ def differences(built: Path, names: list[str]) -> list[str]:
     for path in single:
         if not (ROOT / path).is_file() or (ROOT / path).read_bytes() != (built / path).read_bytes():
             found.append(path)
-    stale = {path.stem for path in (ROOT / "examples").glob("*.yml")} - set(names)
+    # An example left behind by a stack that upstream has dropped. Examples for stacks of your own are left alone.
+    record = ROOT / RECORD
+    earlier = json.loads(record.read_text(encoding="utf-8"))["stacks"] if record.is_file() else []
+    stale = [name for name in earlier if name not in names and (ROOT / "examples" / f"{name}.yml").is_file()]
     return sorted([*found, *(f"examples/{name}.yml" for name in stale)])
 
 
