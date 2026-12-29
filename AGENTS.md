@@ -31,7 +31,7 @@ hand.
 
 | On your own | Only after a yes |
 |---|---|
-| Read any file. Run `make check` and anything in it | Run `site.yml` without `--check` |
+| Read any file. Run `make check` and anything in it, and `make ee` | Run `site.yml` without `--check` |
 | Run `site.yml --check` | Create, roll or delete an API token |
 | Edit vars files, inventory, the role, the other tools and the docs | Run `make sync`, which replaces the stacks |
 | Add a stack of your own under `terraform/` | Change `.github/`, `.claude/` or `tools/ask_before_real_run.py`, or weaken a lint rule or a test |
@@ -54,6 +54,7 @@ load each one. Follow every **Must** rule, and give a reason for skipping a **Sh
 | One unit test | `uv run --locked pytest tests/test_filters.py -k <words from its name>` |
 | The role's Molecule scenario | `make role` |
 | `site.yml` end to end, against a stand-in for Cloudflare | `make site` |
+| The image for AAP, and `site.yml` run in it as an AAP job. Needs podman | `make ee` |
 | Check the stacks match upstream | `make stacks` |
 | See a plan | `ansible-playbook site.yml --limit <host> --check` |
 | A stack's variables | Read `terraform/<stack>/variables.tf` and `examples/<stack>.yml` |
@@ -71,6 +72,8 @@ load each one. Follow every **Must** rule, and give a reason for skipping a **Sh
 | `examples/` | Example variables for each stack |
 | `tools/` | `sync_stacks.py` copies the stacks in. `check.py` holds the project's own checks |
 | `.claude/settings.json` | The hook that asks before a playbook runs without `--check` |
+| `execution-environment.yml` | The image that AAP and Ansible Navigator run the project in: Ansible and Terraform |
+| `ansible-navigator.yml` | Settings for Ansible Navigator: the image, and the token passed into it |
 | `tests/` | Unit tests, the stand-in for Cloudflare's API and end-to-end tests |
 | `docs/` | Guides, and `decisions.md` for why |
 
@@ -92,6 +95,9 @@ A plan can't show whether an object already exists. Ask the person, or look in t
 - Never loop over `terraform_oneshot_stacks` itself. Ansible gives callback plugins what a task loops over, and a
   stack's variables can be secret. Loop over the names, or over `terraform_oneshot_without_variables`.
 - Tasks that must run in check mode, to reach the plan, have `check_mode: false`. They write only to the working folder.
+- It must run as a job in AAP as well as from a command line. Keep `connection: local` on both plays, use nothing
+  outside the project's folder and the temporary folder, and run `make ee` after a change. [docs/aap.md](docs/aap.md)
+  lists what AAP does differently.
 - Add an input to `defaults/main.yml`, `meta/argument_specs.yml` and the role's README together.
 
 ## Exceptions to the standards

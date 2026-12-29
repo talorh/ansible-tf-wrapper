@@ -1,0 +1,44 @@
+---
+# The image that Ansible Automation Platform and Ansible Navigator run this project in: Ansible and Terraform.
+# Build and test it with `make ee`. docs/aap.md says how to use it, and how to build it on Red Hat's own image.
+#
+# The cloud.terraform collection isn't in the image. It comes with the project: AAP installs
+# collections/requirements.yml when it syncs the project, and `make setup` installs it for Ansible Navigator.
+# The Cloudflare provider isn't in it either. Terraform downloads the build that each stack's lock file names.
+version: 3
+
+images:
+  base_image:
+    name: registry.access.redhat.com/ubi9/ubi:9.9
+
+dependencies:
+  python_interpreter:
+    package_system: python3.12
+    python_path: /usr/bin/python3.12
+  # The oldest ansible-core that cloud.terraform 5 supports. The tests outside the image run the newest.
+  ansible_core:
+    package_pip: ansible-core==2.18.20
+  ansible_runner:
+    package_pip: ansible-runner==2.4.3
+
+additional_build_steps:
+  append_final:
+    # Terraform, checked against the SHA-256 that HashiCorp publishes for this release. To change the version, take
+    # both sums from https://releases.hashicorp.com/terraform/<version>/terraform_<version>_SHA256SUMS
+    - ARG TERRAFORM_VERSION=1.17.3
+    - ARG TERRAFORM_SHA256_AMD64=c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+    - ARG TERRAFORM_SHA256_ARM64=f776c79bfd8ab9c2ddef36a2a2c27b8b44f9cd0ab56f7e6ce1e39e5884a985db
+    - >-
+      RUN set -eu;
+      case "$(uname -m)" in
+      x86_64) arch=amd64 sum="$TERRAFORM_SHA256_AMD64" ;;
+      aarch64) arch=arm64 sum="$TERRAFORM_SHA256_ARM64" ;;
+      *) echo "There is no pinned Terraform build for $(uname -m)" >&2; exit 1 ;;
+      esac;
+      curl -fsSLo /tmp/terraform.zip
+      "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_${arch}.zip";
+      echo "${sum}  /tmp/terraform.zip" | sha256sum -c -;
+      $PYCMD -m zipfile -e /tmp/terraform.zip /tmp/terraform;
+      install -m 0755 /tmp/terraform/terraform /usr/local/bin/terraform;
+      rm -rf /tmp/terraform /tmp/terraform.zip;
+      terraform version

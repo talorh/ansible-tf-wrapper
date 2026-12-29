@@ -21,6 +21,7 @@ vault_pass*
 
 # What Ansible and the tools leave behind.
 *.retry
+*.digest
 .ansible/
 .cache/
 .venv/

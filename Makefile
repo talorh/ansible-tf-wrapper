@@ -12,7 +12,10 @@ export ANSIBLE_COLLECTIONS_PATH := $(CURDIR)/collections
 export ANSIBLE_ROLES_PATH := $(CURDIR)/roles
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: help setup quick lint stacks units role site check sync
+# The execution environment image that `make ee` builds and tests.
+EE_IMAGE ?= ansible-tf-wrapper-ee:latest
+
+.PHONY: help setup quick lint stacks units role site check ee sync
 
 help: ## List the targets
 	@grep -hE '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-8s %s\n", $$1, $$2}'
@@ -50,6 +53,11 @@ site: ## Run site.yml end to end against a stand-in for Cloudflare, and plan eve
 	$(RUN) pytest tests/test_site.py tests/test_examples.py
 
 check: lint stacks units role site ## Run everything. No Cloudflare account is needed
+
+ee: ## Build the image for AAP, then run site.yml in it as an AAP job. Needs podman, and isn't part of check
+	$(RUN) ansible-builder build --file execution-environment.yml --context .cache/ee --tag $(EE_IMAGE) \
+		--container-runtime podman
+	TERRAFORM_ONESHOT_EE=$(EE_IMAGE) $(RUN) pytest tests/test_ee.py
 
 sync: ## Copy the stacks in again from the checkout at $(UPSTREAM)
 	$(RUN) python tools/sync_stacks.py $(UPSTREAM)

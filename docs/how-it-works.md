@@ -24,7 +24,7 @@ Accounts run before zones. If any account fails, the run stops there and no zone
 
 | Step | What the role does | Where to read it |
 |---|---|---|
-| 1 | Checks the inputs: the token is in the environment, each stack has a folder and each file asked for exists | `tasks/preflight.yml` |
+| 1 | Checks the inputs: the token is in the environment, Terraform is installed, each stack has a folder and each file asked for exists | `tasks/preflight.yml` |
 | 2 | Makes a private working folder that only you can open | `tasks/stack.yml` |
 | 3 | Copies the stack's files into it. State, plans, variables files, `.terraform` and tests are never copied | `tasks/prepare.yml` |
 | 4 | Stops if the stack has a link, a `.tf.json` file or a `backend` or `cloud` block, or was given a variable it doesn't declare | `tasks/prepare.yml` |
@@ -148,18 +148,17 @@ this was built on, planning 36 stacks one after another through the playbook too
 
 ## Run it from AAP or Navigator
 
-This hasn't been tested. It would need:
+Nothing in the playbook or the role changes. Both plays set a local connection themselves, so no inventory can make
+Ansible log in to a zone's domain. A job needs an execution environment image with Terraform in it, and the token in
+its environment from a credential. [Run it from AAP](aap.md) has the image, the credential type, the job templates
+and the settings that would create things twice.
 
-- An execution environment image with Terraform and the `cloud.terraform` collection in it.
-- The token in the job's environment. In AAP that is a custom credential type that injects `CLOUDFLARE_API_TOKEN`. In
-  Ansible Navigator it is `--penv CLOUDFLARE_API_TOKEN`.
-- A provider cache the job can write to, set with `terraform_oneshot_plugin_cache`, and a way to reach
-  `registry.terraform.io` or your own mirror.
-
-The job's output then keeps the list of what each run created.
+`make ee` builds the image and runs `site.yml` in it with ansible-runner, which is how AAP starts a job. AAP itself
+wasn't used.
 
 ## Limits
 
 - Nothing here has been applied to a real Cloudflare account.
 - Linux only has been tested.
+- AAP itself wasn't used. The playbook was run in the image by ansible-runner, the program AAP starts jobs with.
 - The role can't tell which objects Cloudflare will refuse a second time. Only a run can.

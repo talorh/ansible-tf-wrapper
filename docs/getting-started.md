@@ -113,7 +113,8 @@ ok: [your-zone.com] =>
         stack: dns
 ```
 
-**Keep that list.** It is the only record of what was made. In AAP, the job's output keeps it for you.
+**Keep that list.** It is the only record of what was made. In AAP, the job's output keeps it for you, and
+[Run it from AAP](aap.md) covers the rest of a job.
 
 Don't run the same thing again. No state was kept, so a second run tries to create both records a second time, and
 Cloudflare refuses them. [What a second run does](how-it-works.md#what-a-second-run-does) explains.

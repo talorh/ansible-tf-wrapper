@@ -1,0 +1,21 @@
+---
+# Settings for Ansible Navigator, which runs the playbook on your machine in the image that AAP would use.
+#   make ee                                                        build the image
+#   ansible-navigator run site.yml --limit example.com --check     show the plan
+ansible-navigator:
+  execution-environment:
+    image: ansible-tf-wrapper-ee:latest
+    # The image is built here, so there is nowhere to pull it from.
+    pull:
+      policy: never
+    # Terraform reads the token from the environment, and Navigator passes on only what is named here.
+    environment-variables:
+      pass:
+        - CLOUDFLARE_API_TOKEN
+  # Print what ansible-playbook prints. The run's report is the only record of what was made.
+  mode: stdout
+  # Navigator would otherwise write every task's result to a file beside the playbook after each run.
+  playbook-artifact:
+    enable: false
+  logging:
+    file: .cache/ansible-navigator.log

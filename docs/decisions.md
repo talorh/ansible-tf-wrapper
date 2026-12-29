@@ -103,3 +103,20 @@ Everything is tested with HashiCorp Terraform 1.17. OpenTofu may work, and isn't
 ## 10. The MIT licence
 
 The stacks come from cloudflare-terraform, which is MIT, so the copies keep the licence they came with.
+
+## 11. One image for AAP, with Ansible and Terraform and nothing else
+
+Made on 30 December 2026. A job in AAP runs in a container, and the images that come with AAP have no Terraform. So
+the project defines an image of its own in `execution-environment.yml`, and `make ee` runs the playbook in it.
+
+| Chosen | Turned down | Why |
+|---|---|---|
+| The collection comes with the project | A copy in the image | AAP installs `collections/requirements.yml` whenever it syncs the project. A copy in the image would be a second version to keep in step |
+| Each job downloads the provider | A mirror of the provider in the image | Terraform would then use the mirror and nothing else, so a stack whose lock file moved to a newer provider would fail until someone rebuilt the image |
+| ansible-core 2.18 | 2.16, AAP's default | Version 5 of `cloud.terraform` needs 2.18. Red Hat supports 2.18 for the life of AAP 2.5, 2.6 and 2.7 |
+| Red Hat's UBI 9 as the base, with ansible-core from PyPI | Red Hat's minimal execution environment image | That image needs a Red Hat login to pull, so nobody without one could build or test this project's image |
+
+**What it costs:** every job downloads the provider, so a job needs a way out to `registry.terraform.io` and GitHub.
+The image's Ansible is the community's build, not Red Hat's.
+**What would change it:** jobs that can't reach the registry. Then the provider goes into the image as a mirror, and
+the image is rebuilt with every copy of the stacks.

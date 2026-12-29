@@ -13,7 +13,7 @@ holds Terraform's own error, and a list of anything that was created first.
 | `CLOUDFLARE_API_TOKEN isn't set` | Export the token in the shell that runs Ansible. [Tokens](tokens.md) |
 | `couldn't resolve module/action 'cloud.terraform.terraform'` | Install the collection: `ansible-galaxy collection install -r collections/requirements.yml -p collections`. Run from the project's root, where `ansible.cfg` is |
 | `ansible-galaxy` says `Service Unavailable`, or can't reach `galaxy.ansible.com` | Galaxy is down. Install the same release from its tag on GitHub: `ansible-galaxy collection install "git+https://github.com/ansible-collections/cloud.terraform.git,5.0.0" -p collections`. This happened on 28 December 2026, and `make setup` falls back to it by itself |
-| `Failed to find required executable "terraform"` | Install Terraform 1.11 or later and put it on the `PATH` |
+| `Terraform isn't installed where Ansible runs` | Install Terraform 1.11 or later and put it on the `PATH`. In AAP, give the job template an image that has Terraform. [Run it from AAP](aap.md#build-the-image) |
 | `Stack <name> needs a folder at ...` | The name isn't a folder under `terraform/`, or a file in `files` isn't in that folder. [Stacks](stacks.md) lists the names |
 | `names a stack more than once` | Put everything for one stack in one entry of `terraform_oneshot_stacks` |
 | `Stack <name> has no variable named ...` | A key under `variables` is misspelt, or belongs to a file you left out of `files`. The message lists the variables the stack declares |
@@ -65,6 +65,8 @@ rm -rf "${TMPDIR:-/tmp}"/terraform_oneshot.*     # delete it
 ```
 
 If you set `terraform_oneshot_temp_path`, look there instead.
+
+A job in AAP has its own messages. [When a job fails](aap.md#when-a-job-fails) lists them.
 
 ## Still stuck
 

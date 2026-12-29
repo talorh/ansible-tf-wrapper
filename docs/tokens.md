@@ -24,8 +24,8 @@ Terraform reads the token from `CLOUDFLARE_API_TOKEN`, in the environment that A
 | Where you run | How |
 |---|---|
 | A shell | `export CLOUDFLARE_API_TOKEN='your-token'`, or have your password manager's command print it: `export CLOUDFLARE_API_TOKEN="$(<your command>)"` |
-| Ansible Automation Platform | A custom credential type that injects the environment variable. Not tested here |
-| Ansible Navigator | `--penv CLOUDFLARE_API_TOKEN`. Not tested here |
+| Ansible Automation Platform | A custom credential type that injects the environment variable. [Run it from AAP](aap.md#give-the-job-the-token) has both halves of it |
+| Ansible Navigator | Export it as for a shell. `ansible-navigator.yml` passes it into the image |
 
 The run stops before it starts Terraform if the variable is missing or empty.
 
