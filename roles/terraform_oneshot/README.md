@@ -12,8 +12,9 @@ Every run starts with no state, so it can only create. To update, delete or dete
 ## Requirements
 
 - ansible-core 2.18 or later, and the `cloud.terraform` collection, version 5.
-- Terraform on the `PATH` of the machine that runs Ansible.
-- Hosts with `ansible_connection: local`. Terraform runs where Ansible runs.
+- Terraform on the `PATH` of the machine that runs Ansible. In Ansible Automation Platform that is the job's
+  execution environment image. The role checks for it before it makes anything.
+- A play with `connection: local`, or hosts with `ansible_connection: local`. Terraform runs where Ansible runs.
 
 ## Variables
 

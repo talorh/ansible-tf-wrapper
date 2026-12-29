@@ -52,6 +52,26 @@
   loop_control:
     label: "{{ item.name }}"
 
+# Asked before anything is made. In Ansible Automation Platform this is the first thing to go wrong, because the
+# images that come with it have no Terraform.
+- name: Look for Terraform where Ansible runs
+  ansible.builtin.command:
+    argv: [terraform, version]
+  environment: "{{ __terraform_oneshot_environment }}"
+  register: __terraform_oneshot_installed
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
+- name: Check that Terraform is installed
+  ansible.builtin.assert:
+    that: __terraform_oneshot_installed.rc | default(1) == 0
+    fail_msg: >-
+      Terraform isn't installed where Ansible runs, or isn't on its PATH. Install it on this machine. In Ansible
+      Automation Platform, give the job template an execution environment image that has Terraform in it:
+      docs/aap.md says how to build one.
+    quiet: true
+
 # Terraform won't make this folder itself. It is made in check mode too, because a plan needs the providers.
 - name: Make the folder that holds downloaded providers
   ansible.builtin.file:

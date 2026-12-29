@@ -7,10 +7,14 @@
 # A second run creates everything again. To update, delete or watch for drift, use Terraform with state:
 # https://github.com/talorh/cloudflare-terraform
 
+# Nothing is logged in to. Terraform calls Cloudflare's API from where Ansible runs, so both plays say so themselves
+# and don't depend on an inventory variable to keep Ansible from trying to reach a zone's domain over SSH.
+#
 # Accounts come first, because zones use things that belong to the account. If any account fails, the run stops
 # there: Ansible would otherwise go on to the zones as long as one account worked.
 - name: Create what each Cloudflare account lists
   hosts: cloudflare_accounts
+  connection: local
   gather_facts: false
   any_errors_fatal: true
   roles:
@@ -18,6 +22,7 @@
 
 - name: Create what each Cloudflare zone lists
   hosts: cloudflare_zones
+  connection: local
   gather_facts: false
   roles:
     - role: terraform_oneshot

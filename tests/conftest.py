@@ -34,8 +34,8 @@ class Project:
         values = {"cloudflare_zone_id": ZONE_ID, "terraform_oneshot_stacks": stacks, **more}
         (self.folder / "host_vars" / f"{host}.yml").write_text(yaml.safe_dump(values), encoding="utf-8")
 
-    def play(self, *options: str, token: str | None = TOKEN) -> subprocess.CompletedProcess[str]:
-        """Run site.yml the way a person would, and return what they would see."""
+    def play(self, *options: str, token: str | None = TOKEN, **more: str) -> subprocess.CompletedProcess[str]:
+        """Run site.yml the way a person would, and return what they would see. `more` is added to the environment."""
         env = {
             **os.environ,
             "CLOUDFLARE_BASE_URL": self.account.url,
@@ -45,6 +45,7 @@ class Project:
             "ANSIBLE_CALLBACK_PLUGINS": str(ROOT / "tests" / "callback_plugins"),
             "ANSIBLE_CALLBACKS_ENABLED": "dump_everything",
             "DUMP_EVERYTHING_TO": str(self.events_file),
+            **more,
         }
         env.pop("CLOUDFLARE_API_TOKEN", None)
         if token is not None:

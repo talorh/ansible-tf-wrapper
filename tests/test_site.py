@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+from pathlib import Path
 
 import yaml
 from conftest import ROOT, TOKEN, Project
@@ -109,6 +111,41 @@ def test_a_missing_token_stops_the_run_before_terraform(project: Project) -> Non
     assert project.account.requests == []
 
 
+def test_a_machine_without_terraform_is_told_so_before_anything_runs(project: Project, tmp_path: Path) -> None:
+    # The first thing that goes wrong in Ansible Automation Platform: a job in an image that has no Terraform.
+    # The path here has only what Ansible itself needs to run a task.
+    project.stacks(records(www=WWW))
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    for name in ("chmod", "mkdir", "rm", "sh", "sleep"):
+        (tools / name).symlink_to(shutil.which(name) or name)
+
+    done = project.play("--check", PATH=str(tools))
+
+    assert done.returncode != 0
+    # Without the apostrophe, which older versions of Ansible print doubled.
+    assert "installed where Ansible runs" in done.stdout, done.stdout[-2000:]
+    assert "docs/aap.md" in done.stdout
+    assert "Make a private working folder" not in done.stdout
+    assert project.left_behind() == []
+
+
+def test_an_inventory_without_the_cloudflare_group_logs_in_nowhere(project: Project) -> None:
+    # An inventory made by hand, in AAP or anywhere else, can leave out the group whose variables say that hosts
+    # are never logged in to. The name can't be looked up, so a login attempt would show as unreachable at once.
+    zone = "zone.invalid"
+    inventory = project.folder / "inventory" / "hosts.yml"
+    inventory.write_text(yaml.safe_dump({"cloudflare_zones": {"hosts": {zone: {}}}}), encoding="utf-8")
+    project.stacks(records(www=WWW), host=zone, cloudflare_account_id="0" * 32)
+
+    done = project.play("--check")
+
+    assert "UNREACHABLE" not in done.stdout, done.stdout[-2000:]
+    assert done.returncode == 0, done.stdout[-2000:]
+    assert "Plan: 2 to add, 0 to change, 0 to destroy." in done.stdout
+    assert project.account.requests == []
+
+
 def test_a_variable_the_stack_does_not_have_stops_the_run_and_is_named(project: Project) -> None:
     stacks = records(www=WWW)
     stacks[0]["variables"]["recrods"] = {}  # type: ignore[index]
@@ -142,8 +179,9 @@ def test_a_secret_variable_and_a_secret_output_never_reach_the_screen(project: P
     ]
     project.stacks(fixture, terraform_oneshot_stacks_path=str(ROOT / "roles/terraform_oneshot/molecule/default/stacks"))
 
-    planned = project.play("--check", "-vvv")
-    done = project.play("-vvv")
+    # With --diff as well, which AAP calls "Show changes": Ansible then prints what each task changed in a file.
+    planned = project.play("--check", "--diff", "-vvv")
+    done = project.play("--diff", "-vvv")
 
     assert planned.returncode == 0, planned.stdout[-2000:]
     assert done.returncode == 0, done.stdout[-2000:]
