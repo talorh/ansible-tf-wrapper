@@ -61,6 +61,9 @@ flowchart LR
 - ansible-core 2.18 or later, which version 5 of the `cloud.terraform` collection needs.
 - A Cloudflare API token. [Tokens](docs/tokens.md) shows how to make one and where to keep it.
 
+In AAP, the first two come from an execution environment image. This project defines one, and
+[Run it from AAP](docs/aap.md) covers the image, the credential and the job templates.
+
 ## Quick start
 
 1. Clone the repository and install the collection that runs Terraform.
@@ -89,13 +92,15 @@ flowchart LR
 
 5. Keep the list of IDs that the run prints. It is the only record of what was made.
 
-[Getting started](docs/getting-started.md) walks through each step, and shows how to add more stacks.
+[Getting started](docs/getting-started.md) walks through each step, and shows how to add more stacks. The same
+project runs as a job in AAP: [Run it from AAP](docs/aap.md).
 
 ## Where to go next
 
 | To | Read |
 |---|---|
 | Follow the first run step by step | [Getting started](docs/getting-started.md) |
+| Run it from Ansible Automation Platform | [Run it from AAP](docs/aap.md) |
 | Find a stack for a product, and its variables | [Stacks](docs/stacks.md) and [examples](examples/README.md) |
 | Make a token and keep it safe | [Tokens](docs/tokens.md) |
 | See how a run works, and what a second run does | [How it works](docs/how-it-works.md) |
@@ -114,21 +119,6 @@ flowchart LR
   tests check both, at the highest verbosity.
 - Give each token only the permissions its stacks need. Each stack's README lists them.
 - Report a vulnerability privately. [SECURITY.md](SECURITY.md) says how.
-
-## What has been tested
-
-Tested on 28 December 2026 on Linux, with Terraform 1.17.3, ansible-core 2.22.1, `cloud.terraform` 5.0.0 and version
-5.30.0 of the Cloudflare provider.
-
-| Part | Checked | Not checked |
-|---|---|---|
-| The role | A Molecule scenario with a stack that needs no provider: a run, a second run, a failure half-way, a misspelt variable, a stack with old state in its folder, a stack that would keep state, a stack with a link or a `.tf.json` file and an empty `files` key | macOS |
-| `site.yml` | End to end with the real Cloudflare provider against a stand-in for Cloudflare's API: `--check`, a run, a second run, a failure half-way, a failed account stopping the run before any zone, a missing token and that no secret is printed or handed to a callback plugin | **A real Cloudflare account. Nothing here has been applied to one** |
-| The 38 stacks | Each is valid against the provider, and identical to its upstream copy. 36 make a plan through the playbook from their example variables | `account` and `zero-trust-casb-and-risk` aren't planned, because they look things up in a real account. [Upstream's own list](https://github.com/talorh/cloudflare-terraform/blob/main/docs/coverage.md) says which resource types have been applied for real |
-| Ansible Automation Platform and Ansible Navigator | Nothing | Both. [How it works](docs/how-it-works.md#run-it-from-aap-or-navigator) says what they would need |
-
-The stand-in models DNS records only. What Cloudflare does with a repeat of any other object is from its documentation
-and the provider's, not from a test here.
 
 ## Licence
 
